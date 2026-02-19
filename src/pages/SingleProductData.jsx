@@ -1,91 +1,59 @@
-import { use, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
-import useCartFunction from "../hooks/useCartFunction";
+import useCartStore from "../stores/useCartStore";
+import { Truck, RotateCcw, ShieldCheck, ShoppingBag } from "lucide-react";
+
+function Stars({ value = 0 }) {
+  const full = Math.round(value);
+  return (
+    <div className="flex items-center gap-1">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span
+          key={i}
+          className={i < full ? "text-yellow-400" : "text-white/20"}
+        >
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function SingleProductData() {
   const { productId } = useParams();
+  const pid = Number(productId);
+  const navigate = useNavigate();
 
-  const { data, isLoading, isError } = useFetch(
+  const { data, isLoading, isError, error } = useFetch(
     `https://fakestoreapi.com/products/${productId}`
   );
 
-  const [quantity, setQuantity] = useState(0);
+  const cart = useCartStore((s) => s.cart);
+  const addToCart = useCartStore((s) => s.addToCart);
+  const decFromCart = useCartStore((s) => s.decFromCart);
 
+  const quantity = useMemo(() => {
+    const item = cart.find((x) => x.id === pid);
+    return item ? item.quantity : 0;
+  }, [cart, pid]);
 
+  const price = Number(data?.price || 0);
 
-  useEffect(() => {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-    const item = cart.find((x) => x.id === Number(productId));
-    setQuantity(item ? item.quantity : 0);
-  }, [productId]);
-
-
-  function addToCart() {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-
-    const item = cart.find((x) => x.id === Number(productId));
-    if (item) {
-      item.quantity += 1;
-      setQuantity(item.quantity);
-    } else {
-      cart.push({ id: Number(productId), quantity: 1 });
-      setQuantity(1);
-    }
-
-    localStorage.setItem("cart", JSON.stringify(cart));
-    window.dispatchEvent(new Event("cartUpdated"));
-  }
-
-  function increment() {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-    const item = cart.find((x) => x.id === Number(productId));
-
-    if (!item) {
-      cart.push({ id: Number(productId), quantity: 1 });
-      localStorage.setItem("cart", JSON.stringify(cart));
-      setQuantity(1);
-      return;
-    }
-
-    item.quantity += 1;
-    localStorage.setItem("cart", JSON.stringify(cart));
-    setQuantity(item.quantity);
-    window.dispatchEvent(new Event("cartUpdated"));
-  }
-
-  function decrement() {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-    const item = cart.find((x) => x.id === Number(productId));
-    if (!item) return;
-
-    item.quantity -= 1;
-
-    if (item.quantity <= 0) {
-      const newCart = cart.filter((x) => x.id !== Number(productId));
-      localStorage.setItem("cart", JSON.stringify(newCart));
-      setQuantity(0);
-    } else {
-      localStorage.setItem("cart", JSON.stringify(cart));
-      setQuantity(item.quantity);
-    }
-    window.dispatchEvent(new Event("cartUpdated"));
-  }
-
-
-   if (isLoading) {
+  if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto p-4" dir="rtl">
-        <div className="bg-white rounded-2xl p-6 shadow-sm">
-          <p className="text-neutral-600 font-medium">در حال بارگذاری...</p>
+      <div className="max-w-7xl mx-auto px-4 py-10">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-8">
+          <p className="text-white/60 font-medium">در حال بارگذاری...</p>
         </div>
       </div>
     );
   }
+
   if (isError) {
     return (
-      <div className="max-w-5xl mx-auto p-4" dir="rtl">
-        <div className="border border-red-200 bg-red-50 text-red-700 rounded-2xl p-6">
+      <div className="max-w-7xl mx-auto px-4 py-10">
+        <div className="border border-red-500/30 bg-red-500/10 text-red-400 rounded-2xl p-6">
           خطا در دریافت اطلاعات محصول
           <div className="text-sm mt-2 opacity-80">{String(error || "")}</div>
         </div>
@@ -93,69 +61,133 @@ export default function SingleProductData() {
     );
   }
 
-
-
   return (
-    <div className="max-w-5xl mx-auto p-4" dir="rtl">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white rounded-2xl p-6 shadow-sm">
-        <div className="bg-neutral-50 rounded-xl p-4">
-          <img
-            src={data.image}
-            alt={data.title}
-            className="w-full aspect-square object-contain"
-          />
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <h1 className="text-xl font-bold text-neutral-900">{data.title}</h1>
-
-          <p className="text-sm text-neutral-600">{data.description}</p>
-
-          <div className="flex items-center gap-4 text-sm">
-            <span>⭐ {data.rating?.rate}</span>
-            <span>({data.rating?.count} نظر)</span>
-            <span className="text-neutral-500">{data.category}</span>
+    <div className="max-w-7xl mx-auto px-4 py-12 text-white">
+      <div className="rounded-3xl border border-white/10 bg-linear-to-br from-[#0f172a] to-[#0b1220] overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-2">
+          <div className="relative min-h-130 bg-linear-to-br from-[#1c1c1c] to-[#111]">
+            <img
+              src={data.image}
+              alt={data.title}
+              className="absolute inset-0 w-full h-full object-contain p-10"
+            />
           </div>
-
-          <div className="mt-4">
-            <div className="text-2xl font-extrabold text-neutral-900">
-              {Number(data.price).toLocaleString("en-US")} $
+          <div className="p-8 lg:p-12">
+            <div className="flex items-center gap-3 text-sm text-white/60">
+              <Stars value={data.rating?.rate || 0} />
+              <span>
+                {data.rating?.rate || 0} ({data.rating?.count || 0} نظر)
+              </span>
             </div>
-          </div>
 
+            <h1 className="mt-4 text-3xl lg:text-4xl font-extrabold">
+              {data.title}
+            </h1>
 
-          {quantity === 0 ? (
-            <button
-              className="mt-4 w-full rounded-xl bg-rose-600 py-3 text-white font-bold hover:bg-rose-700"
-              onClick={addToCart}
-            >
-              افزودن به سبد خرید
-            </button>
-          ) : (
-            <div className="mt-4 flex flex-col items-center">
-              <div className="flex items-center gap-3">
+            <div className="mt-6 text-3xl font-extrabold text-orange-500">
+              ${price.toFixed(0)}
+            </div>
+
+            <p className="mt-6 text-white/70 leading-7 max-w-140">
+              {data.description}
+            </p>
+
+            <div className="mt-10">
+              {quantity === 0 ? (
                 <button
-                  onClick={increment}
-                  className="px-3 py-1 rounded-md bg-green-500 text-white"
+                  onClick={() => addToCart(pid)}
+                  className="h-12 px-8 rounded-xl 
+                             bg-linear-to-r from-orange-500 to-orange-600
+                             hover:from-orange-600 hover:to-orange-700
+                             text-white font-bold
+                             transition inline-flex items-center gap-2
+                             shadow-lg shadow-orange-500/30"
                 >
-                  +
+                  <ShoppingBag className="h-5 w-5" />
+                  افزودن به سبد خرید
                 </button>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-4">
 
-                <span className="font-bold">{quantity}</span>
+                    <div className="flex items-center rounded-xl border border-white/10 bg-black/30 overflow-hidden h-12">
+                      <button
+                        onClick={() => decFromCart(pid)}
+                        className="w-12 h-full hover:bg-white/10 transition"
+                      >
+                        −
+                      </button>
 
-                <button
-                  onClick={decrement}
-                  className="px-3 py-1 rounded-md bg-red-500 text-white"
-                >
-                  -
-                </button>
+                      <div className="w-14 h-full flex items-center justify-center font-bold">
+                        {quantity}
+                      </div>
+
+                      <button
+                        onClick={() => addToCart(pid)}
+                        className="w-12 h-full hover:bg-white/10 transition"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => navigate("/cart")}
+                      className="h-12 px-8 rounded-xl 
+                                 bg-linear-to-r from-orange-500 to-orange-600
+                                 hover:from-orange-600 hover:to-orange-700
+                                 text-white font-bold transition"
+                    >
+                      سبد خرید
+                    </button>
+                  </div>
+
+                  <div className="text-emerald-400 font-semibold">
+                    به سبد خرید اضافه شد!
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-3">
+                  <Truck className="h-5 w-5 text-orange-400" />
+                  <div>
+                    <div className="text-sm font-bold">ارسال رایگان</div>
+                    <div className="text-xs text-white/50 mt-1">
+                      سفارش‌های بالای ۱۰۰$
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-2 text-green-600 font-bold">
-                به سبد خرید اضافه شد!
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-3">
+                  <RotateCcw className="h-5 w-5 text-orange-400" />
+                  <div>
+                    <div className="text-sm font-bold">مرجوعی آسان</div>
+                    <div className="text-xs text-white/50 mt-1">
+                      ۳۰ روز ضمانت بازگشت
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="h-5 w-5 text-orange-400" />
+                  <div>
+                    <div className="text-sm font-bold">پرداخت امن</div>
+                    <div className="text-xs text-white/50 mt-1">
+                      SSL محافظت‌شده
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

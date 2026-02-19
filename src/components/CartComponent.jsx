@@ -1,72 +1,104 @@
 import { useNavigate } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
+import useCartStore from "../stores/useCartStore";
+import { X } from "lucide-react";
 
 export default function CartComponent({ item }) {
   const { data, isLoading, isError } = useFetch(
-    `https://fakestoreapi.com/products/${item.id}`
+    `https://fakestoreapi.com/products/${item.id}`,
   );
 
   const navigate = useNavigate();
 
-  if (isLoading) return <p className="text-gray-500">Loading product...</p>;
-  if (isError) return <p className="text-red-500">Error loading product.</p>;
-  if (!data) return null;
+  const addToCart = useCartStore((s) => s.addToCart);
+  const decFromCart = useCartStore((s) => s.decFromCart);
 
-  const totalPrice = (data.price * item.quantity).toFixed(2);
+  if (isLoading) {
+    return (
+      <div className="py-6">
+        <div className="rounded-2xl bg-white/5 border border-white/10 p-5">
+          <p className="text-white/60 text-sm">در حال بارگذاری محصول...</p>
+        </div>
+      </div>
+    );
+  }
 
+  if (isError || !data) {
+    return (
+      <div className="py-6">
+        <div className="rounded-2xl bg-red-500/10 border border-red-500/20 p-5">
+          <p className="text-red-200 text-sm">خطا در دریافت اطلاعات محصول</p>
+        </div>
+      </div>
+    );
+  }
 
-
-  
+  const unitPrice = Number(data.price || 0);
+  const totalPrice = unitPrice * item.quantity;
 
   return (
-    <div className="max-w-3xl mx-auto mb-6 border rounded-xl bg-white p-5 shadow-sm">
-      <div className="flex gap-4">
-        <div
-          className="w-32 h-32 flex items-center justify-center cursor-pointer"
+    <div className="grid grid-cols-12 gap-4 py-6 items-center">
+      <div className="col-span-6 flex items-center gap-4">
+        <button
           onClick={() => navigate(`/product/${item.id}`)}
+          className="h-16 w-16 rounded-2xl bg-white/5 border border-white/10 overflow-hidden shrink-0"
+          type="button"
         >
           <img
             src={data.image}
             alt={data.title}
-            className="max-h-full object-contain"
+            className="h-full w-full object-cover"
           />
+        </button>
+
+        <div className="min-w-0">
+          <h3 className="text-sm font-extrabold text-white line-clamp-1">
+            {data.title}
+          </h3>
+          <p className="mt-1 text-xs text-white/45 line-clamp-1">
+            {data.category}
+          </p>
         </div>
+      </div>
 
-        <div className="flex-1">
-          <h2 className="text-lg font-semibold text-gray-800">{data.title}</h2>
+      <div className="col-span-2">
+        <div className="text-sm font-extrabold">${unitPrice.toFixed(0)}</div>
+      </div>
 
-          <p className="text-sm text-gray-500 line-clamp-2 my-2">
-            {data.description}
-          </p>
+      <div className="col-span-2">
+        <div className="inline-flex items-center rounded-lg border border-white/10 bg-black/20 overflow-hidden h-9">
+          <button
+            type="button"
+            onClick={() => decFromCart(item.id)}
+            className="w-9 h-full text-white/70 hover:bg-white/10 transition"
+          >
+            −
+          </button>
 
-          <p className="text-sm">
-            Quantity: <span className="font-medium">{item.quantity}</span>
-          </p>
-
-          <p className="text-sm">
-            Price:{" "}
-            <span className="font-semibold text-sky-600">${totalPrice}</span>
-          </p>
-          <div className="text-sm">
-            <div className="mt-4 flex flex-col items-center">
-              <div className="flex items-center gap-3">
-                <button
-                  className="px-3 py-1 rounded-md bg-green-500 text-white"
-                >
-                  +
-                </button>
-
-                <span className="font-bold">{item.quantity}</span>
-
-                <button
-                  className="px-3 py-1 rounded-md bg-red-500 text-white"
-                >
-                  -
-                </button>
-              </div>
-            </div>
+          <div className="w-10 h-full flex items-center justify-center text-sm font-bold">
+            {item.quantity}
           </div>
+
+          <button
+            type="button"
+            onClick={() => addToCart(item.id)}
+            className="w-9 h-full text-white/70 hover:bg-white/10 transition"
+          >
+            +
+          </button>
         </div>
+      </div>
+
+      <div className="col-span-2 flex items-center justify-end gap-4">
+        <div className="text-sm font-extrabold">${totalPrice.toFixed(0)}</div>
+        <button
+          type="button"
+          className="text-white/35 hover:text-white/70 transition"
+          title="Remove"
+          onClick={(e) => e.preventDefault()}
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );

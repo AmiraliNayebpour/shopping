@@ -38,8 +38,5 @@ export default function useCartFunction(productId) {
     window.dispatchEvent(new Event("cartUpdated"));
   }
 
-
-  return {increment, decrement};
-
-
+  return { increment, decrement };
 }
